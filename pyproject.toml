@@ -26,7 +26,7 @@ max-line-length = 100
 [dependency-groups]
 dev = [
     "black>=24.3.0,<25",
-    "pytest>=8.0,<9.dev0",
+    "pytest>=9.0,<10.dev0",
     "pytest-asyncio>=1.4.0,<1.5",
     "pylint>=2.10.2,<3",
     "pre-commit>=4.6.1",

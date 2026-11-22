@@ -13,7 +13,7 @@ classifiers = [
 ]
 dependencies = [
     "pyreadline3>=3.4.1,<4",
-    "dronefly-core>=0.5.3",
+    "dronefly-core>=0.5.4.dev1",
     "rich>=13.2,<15",
 ]
 
@@ -47,6 +47,9 @@ allow-direct-references = true
 
 [tool.hatch.build.targets.wheel]
 packages = ["dronefly_cli"]
+
+[tool.uv]
+prerelease = "allow"
 
 [tool.uv.sources]
 dronefly-cli = { workspace = true }

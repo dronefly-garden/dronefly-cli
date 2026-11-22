@@ -6,6 +6,9 @@ resolution-markers = [
     "python_full_version < '3.12'",
 ]
 
+[options]
+prerelease-mode = "allow"
+
 [[package]]
 name = "astroid"
 version = "4.3.4"
@@ -277,7 +280,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "dronefly-core", specifier = ">=0.5.3" },
+    { name = "dronefly-core", specifier = ">=0.5.4.dev1" },
     { name = "pyreadline3", specifier = ">=3.4.1,<4" },
     { name = "rich", specifier = ">=13.2,<15" },
 ]
@@ -293,7 +296,7 @@ dev = [
 
 [[package]]
 name = "dronefly-core"
-version = "0.5.3"
+version = "0.5.4.dev1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "dateparser" },
@@ -303,9 +306,9 @@ dependencies = [
     { name = "pyinaturalist" },
     { name = "rich" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/96/a3/f96d445fcec1c3d7b4c7ef71ed0c8e66d740373b863310d0124d8ff2ea3d/dronefly_core-0.5.3.tar.gz", hash = "sha256:8f872c826651c28ebedb44851a2428d1af50ffac2e2400216439a84a85c09f0f", size = 54405, upload-time = "2026-08-19T15:56:47.799Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/76/2a/ab7c28c6e22fe59fd808e669c39c66699d7fda2f329983bc864a0e44d98d/dronefly_core-0.5.4.dev1.tar.gz", hash = "sha256:ac5517346e6b54746a752087ec87627b1bcea3334ada76b5a4b6361668723b87", size = 55643, upload-time = "2026-11-22T15:56:50.314Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/3a/82/b3763d3e5495be834bb3e5197df1ca8cb28d02cf8f4df01570cb765e238e/dronefly_core-0.5.3-py3-none-any.whl", hash = "sha256:a17b8563fb140759a9a802d12178f96b0674f9292d5ff4a2741c6a6d36a3708e", size = 69270, upload-time = "2026-08-19T15:56:46.585Z" },
+    { url = "https://files.pythonhosted.org/packages/e5/6d/aaefbb1421ef66dfa7796efe57ff0d4becaf29f0e36f910340402d62b7e9/dronefly_core-0.5.4.dev1-py3-none-any.whl", hash = "sha256:33e875d45aab18b4cf63fd7de4c489eb1dd9cc3e56c6c67a56c373626d04d5a9", size = 70473, upload-time = "2026-11-22T15:56:49.046Z" },
 ]
 
 [[package]]
@@ -575,7 +578,7 @@ wheels = [
 
 [[package]]
 name = "pyinaturalist"
-version = "0.21.1"
+version = "1.0.0.dev2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "attrs" },
@@ -587,9 +590,9 @@ dependencies = [
     { name = "requests-ratelimiter" },
     { name = "rich" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/21/d6/bb4c33401addc0fb2d276e946a6785f46c94f524554e8eeb69f12d08cd4d/pyinaturalist-0.21.1.tar.gz", hash = "sha256:1fdf879a3113a9ebbea7a1c0f1973dc6b79cba94bb32a50e810907b3b92480c7", size = 102922, upload-time = "2026-02-13T22:37:13.978Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/5b/10/5795acde16ec3348ba8a8148f2ab2a167e2d76b533be0d25a8129b7aabd8/pyinaturalist-1.0.0.dev2.tar.gz", hash = "sha256:b66573c0213bd80b45400a01871bee1a07a7e1f6fe121a892177c93a097dd2d4", size = 113193, upload-time = "2026-09-06T17:32:04.349Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/97/07/06f87a5a67691da9a4fddfc27f690520528c2c5e776e64025d90fa1a6d41/pyinaturalist-0.21.1-py3-none-any.whl", hash = "sha256:ea98977b2614ded9eef0afe4db3eb564f9e913824d4fd29e910cc0f21008abc5", size = 141100, upload-time = "2026-02-13T22:37:12.132Z" },
+    { url = "https://files.pythonhosted.org/packages/8c/d1/1807ac95198292e1f3e28fe539d8d4248f1e2a63da2c29b044c4209b4cc6/pyinaturalist-1.0.0.dev2-py3-none-any.whl", hash = "sha256:6f1efdb2b19bbaffd598d0d35788f7d8cdd0133bce6950c46fcf900ba5a2319e", size = 154874, upload-time = "2026-09-06T17:32:03.103Z" },
 ]
 
 [[package]]
@@ -612,11 +615,11 @@ wheels = [
 
 [[package]]
 name = "pyrate-limiter"
-version = "2.10.0"
+version = "4.5.1"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/c0/a2/bb73c385e6d68cbe0ebe6ff16c22c96a79194c1298b2942005fcaf3eda9d/pyrate_limiter-2.10.0.tar.gz", hash = "sha256:98cc52cdbe058458e945ae87d4fd5a73186497ffa545ee6e98372f8599a5bd34", size = 49915, upload-time = "2023-02-26T16:03:08.883Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/2b/0b/f69f1614940f29d51e31d4fe8de69b2b4d411094ba3c77f50da34dfb63c6/pyrate_limiter-4.5.1.tar.gz", hash = "sha256:7f03c6a9235b00a4ba3c7b1e8cb6b23fbacc9d40b09f326220917a12ef22cc09", size = 129966, upload-time = "2026-10-20T13:51:27.935Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/4f/2e/cad6d72ca044bff3b0d53b491f5116582e0704fea59672906d44b9600514/pyrate_limiter-2.10.0-py3-none-any.whl", hash = "sha256:a99e52159f5ed5eb58118bed8c645e30818e7c0e0d127a0585c8277c776b0f7f", size = 16376, upload-time = "2023-02-26T16:03:06.447Z" },
+    { url = "https://files.pythonhosted.org/packages/bc/72/bf7279ae5799e1b54cf137859c17755446b2d2b6194606bda41753a43f76/pyrate_limiter-4.5.1-py3-none-any.whl", hash = "sha256:bb8dd2926b0679e4ada6629a865e85daa5599268f930c61a8992dafa8bf3ba0d", size = 57873, upload-time = "2026-10-20T13:51:26.584Z" },
 ]
 
 [[package]]
@@ -820,15 +823,15 @@ wheels = [
 
 [[package]]
 name = "requests-ratelimiter"
-version = "0.8.0"
+version = "0.10.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pyrate-limiter" },
     { name = "requests" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ee/ad/78e0022aaa5b9db1c6ca7ff6eb2d9f2dafb63508acad8de6c2b2031640ba/requests_ratelimiter-0.8.0.tar.gz", hash = "sha256:8b43c35dbf6fa2bee30b9814411baa44c3e5fe793248ec1ed15c0cb8c8844bfe", size = 10781, upload-time = "2026-01-03T17:40:29.518Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/3a/71/aecc6307695ddad2d11f474cd79d79b111ee90dd123d697b76eaa1cd73a1/requests_ratelimiter-0.10.0.tar.gz", hash = "sha256:9c1a78d7646caa5ccf211a6c341abd16d329be2c8c35044a418aa9da7c0e7a33", size = 17190, upload-time = "2026-04-22T18:11:15.925Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/51/5e/ccd98e17b1f6500b36bdc787bb7ecbedc0c89fb127f8b6613a94a0a6a69d/requests_ratelimiter-0.8.0-py3-none-any.whl", hash = "sha256:13bf89ec2c6f64e06e2b883a30f3b1874ee8c15d9f054ed48daeb120e8d4bec2", size = 9186, upload-time = "2026-01-03T17:40:28.253Z" },
+    { url = "https://files.pythonhosted.org/packages/f1/87/c94855590fde39c87cf671d242e555984d93e76d2029a6a3ad3a67a072ad/requests_ratelimiter-0.10.0-py3-none-any.whl", hash = "sha256:79a3e44c13de8d72705512696b44b94265bd96d997580c73e480373814af228e", size = 11408, upload-time = "2026-04-22T18:11:14.398Z" },
 ]
 
 [[package]]

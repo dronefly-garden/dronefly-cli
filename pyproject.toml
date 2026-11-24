@@ -52,6 +52,7 @@ packages = ["dronefly_cli"]
 prerelease = "allow"
 
 [tool.uv.sources]
+dronefly-core = { path = "../dronefly-core", editable = true }
 dronefly-cli = { workspace = true }
 
 [tool.setuptools]

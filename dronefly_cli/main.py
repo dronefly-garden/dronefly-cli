@@ -8,7 +8,7 @@ import readline
 from inspect import getmembers, isroutine
 
 from dronefly.core import CLICommands, Format
-from dronefly.core.models import Context, load_config, User
+from dronefly.core.models import Context, load_workspace, User
 from dronefly.core.commands import ArgumentError, CommandError
 from dronefly.core.constants import INAT_USER_DEFAULT_PARAMS
 from rich.console import Console
@@ -109,8 +109,8 @@ async def do_command(commands, command_str: str, ctx: Context, *args):
 
 async def get_context():
     default_user_id = 1
-    config = load_config()
-    user_config = await config.user(default_user_id)
+    workspace = load_workspace()
+    user_config = await workspace.user(default_user_id)
     user_params = {"id": default_user_id}
     for param in ("inat_user_id", *INAT_USER_DEFAULT_PARAMS):
         param_value = None
@@ -123,7 +123,7 @@ async def get_context():
         if param_value:
             user_params[param] = param_value
     user = User(**user_params)
-    ctx = Context(author=user, config=config)
+    ctx = Context(author=user, workspace=workspace)
     return ctx
 
 

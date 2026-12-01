@@ -8,7 +8,7 @@ import readline
 from inspect import getmembers, isroutine
 
 from dronefly.core import CLICommands, Format
-from dronefly.core.models import Context, load_workspace, User
+from dronefly.core.models import Context, load_workspace, User as DroneflyUser
 from dronefly.core.commands import ArgumentError, CommandError
 from dronefly.core.constants import INAT_USER_DEFAULT_PARAMS
 from rich.console import Console
@@ -122,7 +122,7 @@ async def get_context():
                 param_value = int(param_value)
         if param_value:
             user_params[param] = param_value
-    user = User(**user_params)
+    user = DroneflyUser(**user_params)
     ctx = Context(author=user, workspace=workspace)
     return ctx
 
@@ -174,7 +174,7 @@ async def start():
     ctx = await get_context()
 
     loop = asyncio.get_running_loop()
-    commands = CLICommands(loop=loop, format=Format.rich)
+    commands = CLICommands(loop=loop, format=Format.rich, console=console)
     if len(sys.argv) == 1:
         ctx.per_page = 20
         await start_command_loop(commands, ctx, histfile, histfile_size)

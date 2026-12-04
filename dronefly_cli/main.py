@@ -15,8 +15,51 @@ from rich.console import Console
 from rich.markdown import Markdown
 
 console = Console()
+err_console = Console(stderr=True)
 histfile = os.path.expanduser("~/.dronefly_history")
 histfile_size = 1000
+
+
+def parse_cli_options(argv: list[str]) -> tuple[Format, list[str]]:
+    """Extract leading output-format flags and resolve Rich vs. Markdown mode."""
+    forced_format: Format | None = None
+    remaining: list[str] = []
+
+    parsing_flags = True
+    for arg in argv:
+        if parsing_flags and arg == "--":
+            parsing_flags = False
+            continue
+        if parsing_flags and arg in ("--rich", "--markdown"):
+            selected = Format.rich if arg == "--rich" else Format.markdown
+            if forced_format is not None and forced_format != selected:
+                raise ArgumentError("Cannot specify both --rich and --markdown.")
+            forced_format = selected
+            continue
+        parsing_flags = False
+        remaining.append(arg)
+
+    if forced_format is not None:
+        return forced_format, remaining
+
+    output_format = Format.rich if sys.stdout.isatty() else Format.markdown
+    return output_format, remaining
+
+
+def print_output(response, output_format: Format, active_console: Console) -> None:
+    """Emit command output using Rich on TTYs or raw stdout in Markdown mode."""
+    if response is None:
+        return
+    if output_format == Format.markdown:
+        if isinstance(response, list):
+            print(*response)
+        else:
+            print(response)
+    else:
+        if isinstance(response, list):
+            active_console.print(*response)
+        else:
+            active_console.print(response)
 
 
 def get_styled_prompt_str(markup: str = "[bold gold1](=)[/bold gold1] ") -> str:
@@ -96,20 +139,23 @@ async def do_command(commands, command_str: str, ctx: Context, *args):
             response = await command(ctx, int(_args[0]))
         else:
             response = await command(ctx, *_args)
-        if isinstance(response, list):
-            console.print(*response)
-        else:
-            console.print(response)
+        print_output(response, commands.format, commands.console)
     except (ArgumentError, CommandError, LookupError) as err:
         if commands.format == Format.rich:
-            console.print(Markdown(str(err)))
+            err_console.print(Markdown(str(err)))
         else:
-            console.print(err)
+            print(err, file=sys.stderr)
 
 
 async def get_context():
-    default_user_id = 1
     workspace = load_workspace()
+    default_user_id = (
+        workspace.default_user if workspace.default_user is not None else 1
+    )
+    # Persist the resolved default so downstream workspace lookups (e.g. the
+    # `user me` membership/badge check) see the same user key that was used to
+    # build this context, even when the config does not set `default_user`.
+    workspace.default_user = default_user_id
     user_config = await workspace.user(default_user_id)
     user_params = {"id": default_user_id}
     for param in ("inat_user_id", *INAT_USER_DEFAULT_PARAMS):
@@ -171,17 +217,26 @@ async def start_command_loop(commands, ctx, histfile, histfile_size):
 
 
 async def start():
+    try:
+        output_format, cli_args = parse_cli_options(sys.argv[1:])
+    except ArgumentError as err:
+        print(err, file=sys.stderr)
+        sys.exit(2)
+
+    active_console = (
+        Console(force_terminal=True) if output_format == Format.rich else console
+    )
     ctx = await get_context()
 
     loop = asyncio.get_running_loop()
-    commands = CLICommands(loop=loop, format=Format.rich, console=console)
-    if len(sys.argv) == 1:
+    commands = CLICommands(loop=loop, format=output_format, console=active_console)
+    if len(cli_args) == 0:
         ctx.per_page = 20
         await start_command_loop(commands, ctx, histfile, histfile_size)
     else:
         ctx.per_page = 0
-        command = sys.argv[1]
-        args = sys.argv[2:]
+        command = cli_args[0]
+        args = cli_args[1:]
         await do_command(commands, command, ctx, *args)
 
 

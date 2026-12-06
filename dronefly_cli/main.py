@@ -14,6 +14,8 @@ from dronefly.core.constants import INAT_USER_DEFAULT_PARAMS
 from rich.console import Console
 from rich.markdown import Markdown
 
+from .init_cmd import run_init
+
 console = Console()
 err_console = Console(stderr=True)
 histfile = os.path.expanduser("~/.dronefly_history")
@@ -128,7 +130,9 @@ async def do_command(commands, command_str: str, ctx: Context, *args):
         if not callable(command):
             raise CommandError(f"No such command: {command_str}")
         # TODO: Use command signatures to provide argument validation and conversion.
-        if (command_str not in ["life", "next", "prev", "page", "help"]) and not _args:
+        if (
+            command_str not in ["life", "next", "prev", "page", "help", "init"]
+        ) and not _args:
             raise ArgumentError("No arguments")
         if command_str in ["next", "prev"] and _args:
             raise ArgumentError("No argument expected")
@@ -219,13 +223,20 @@ async def start_command_loop(commands, ctx, histfile, histfile_size):
 async def start():
     try:
         output_format, cli_args = parse_cli_options(sys.argv[1:])
+        active_console = (
+            Console(force_terminal=True) if output_format == Format.rich else console
+        )
+        if len(cli_args) > 0 and cli_args[0] == "init":
+            try:
+                summary = await run_init(tuple(cli_args[1:]))
+            except (ValueError, FileExistsError) as err:
+                raise ArgumentError(str(err)) from err
+            print_output(summary, output_format, active_console)
+            return
     except ArgumentError as err:
         print(err, file=sys.stderr)
         sys.exit(2)
 
-    active_console = (
-        Console(force_terminal=True) if output_format == Format.rich else console
-    )
     ctx = await get_context()
 
     loop = asyncio.get_running_loop()

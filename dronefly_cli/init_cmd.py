@@ -91,9 +91,15 @@ def render_initial_config_toml(
         "# Dronefly workspace configuration",
         "# SQLite takes precedence over values here when both are present.",
         "",
-        "[user]",
-        "# Dronefly stores numeric iNaturalist user IDs rather than usernames",
-        "# because usernames can change while IDs remain stable.",
+        "[defaults]",
+        'default_user = 1 # "me"',
+        "# inat_place_id = 97394 # North America",
+        "",
+        "[cli]",
+        "per_page = 20",
+        "# inat_place_id = 6712 # Canada",
+        "",
+        "[users.1]",
     ]
     if inat_user_id is not None:
         if resolved_from_username:
@@ -105,35 +111,54 @@ def render_initial_config_toml(
             lines.append(f"inat_user_id = {inat_user_id}")
     else:
         lines.append("# inat_user_id = 123456")
+    if inat_place_id is not None:
+        lines.append(f"inat_place_id = {inat_place_id}")
+    else:
+        lines.append("# inat_place_id = 6853 # Nova Scotia")
 
     lines.extend(
         [
             '# lang = "en"',
             "# known_all = false",
-            "",
-            "[defaults]",
         ]
     )
-    if inat_place_id is not None:
-        lines.append(f"inat_place_id = {inat_place_id}")
-    else:
-        lines.append("# inat_place_id = 6853")
 
     lines.extend(
         [
-            "# per_page = 20",
             "",
-            "# [aliases.place]",
-            "# can = 6712",
-            "# ns = 6853",
-            "# blufftrailns = 130864",
+            "[aliases.place]",
+            "can = 6712 # Canada (Country)",
+            "usa = 1 # United States (Country)",
+            "# ns = 6853 # Nova Scotia, CA (Province)",
+            "# ny = 48 # New York, US (State)",
             "",
             "# [aliases.project]",
-            "# blufftrail = 42639",
             "",
-            "# [scopes]",
-            "# [scope_links]",
-            "# [memberships]",
+            "# [server.1]",
+            "# discord_server_id = 123456789012345",
+            '# label = "My Private Server"',
+            '# member_scope = "server.1.event.1" # "ever"',
+            "",
+            "# [server.1.defaults]",
+            "# inat_place_id = 27573 # Halifax, CA, NS (County)",
+            "",
+            "# [server.1.aliases.place]",
+            "# can = 6712 # Canada (Country)",
+            "# ns = 6853 # Nova Scotia, CA (Province)",
+            "# hfx = 27573 # Halifax, CA, NS (County)",
+            "# blufftrailns = 130864 # The Bluff Wilderness Hiking Trail, NS, CA (Open Space)",
+            "",
+            "# [server.1.aliases.project]",
+            "# hrm = 29487 # Halifax Regional Municipality (HRM) observations",
+            "# blufftrail = 42639 # The Bluff Wilderness Hiking Trail",
+            "",
+            "# [server.1.event.1]",
+            '# alias = "ever"',
+            "# inat_project_id = 29487",
+            "# main = true",
+            '# emoji = [ "<:rubberduck:644141290925195284>", "\U0001f986" ]',
+            '# role = ""',
+            "# teams = []",
             "",
         ]
     )

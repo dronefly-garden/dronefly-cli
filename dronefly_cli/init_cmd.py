@@ -9,7 +9,7 @@ from pyinaturalist import iNatClient
 
 from dronefly.core.constants import WORKSPACE_DB_PATH, WORKSPACE_TOML_PATH
 from dronefly.core.controllers.workspace_controller import WorkspaceController
-from dronefly.core.models.workspace_db import connect_sqlite, initialize_schema
+from dronefly.core.workspace.db import connect_sqlite, initialize_schema
 
 
 @attrs.define(frozen=True)

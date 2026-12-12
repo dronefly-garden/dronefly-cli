@@ -1,0 +1,160 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+import sys
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+
+from dronefly_cli import init_cmd
+from dronefly_cli import main as cli_main
+
+
+@dataclass
+class _FakeInitOpts:
+    config_path: Path
+    db_path: Path
+    force: bool = False
+    init_db: bool = True
+    user: str | None = "benarmstrong"
+    inat_user_id: int | None = 424242
+    inat_place_id: int | None = 6789
+
+
+def test_init_writes_config_and_seeds_db(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    cfg_path = tmp_path / "config.toml"
+    db_path = tmp_path / "dronefly.db"
+
+    opts = _FakeInitOpts(config_path=cfg_path, db_path=db_path, init_db=True)
+    monkeypatch.setattr(init_cmd, "parse_init_args", lambda _args: opts)
+    monkeypatch.setattr(init_cmd, "prompt_missing_options", lambda o: o)
+
+    async def fake_resolve_user(
+        user: str | None, inat_user_id: int | None
+    ) -> tuple[int, str | None]:
+        return (424242, user)
+
+    seeded: list[tuple[Path, int, int | None, bool]] = []
+
+    async def fake_seed_db(
+        path: Path,
+        *,
+        inat_user_id: int,
+        inat_place_id: int | None,
+        force: bool,
+    ) -> None:
+        seeded.append((path, inat_user_id, inat_place_id, force))
+        path.write_text("", encoding="utf-8")
+
+    monkeypatch.setattr(init_cmd, "resolve_user_input", fake_resolve_user)
+    monkeypatch.setattr(
+        init_cmd,
+        "render_initial_config_toml",
+        lambda **kwargs: f"inat_user_id = {kwargs['inat_user_id']}\n",
+    )
+    monkeypatch.setattr(init_cmd, "seed_initial_database", fake_seed_db)
+
+    monkeypatch.setattr(sys, "argv", ["dronefly", "init"])
+    cli_main.main()
+
+    out = capsys.readouterr()
+    assert cfg_path.is_file()
+    assert "424242" in cfg_path.read_text(encoding="utf-8")
+    assert seeded == [(db_path, 424242, 6789, False)]
+    assert f"Wrote initial config: {cfg_path}" in out.out
+    assert f"Initialized Schema v5 database: {db_path}" in out.out
+
+
+def test_init_existing_config_without_force_exits_2(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    cfg_path = tmp_path / "config.toml"
+    cfg_path.write_text("existing = true\n", encoding="utf-8")
+    db_path = tmp_path / "dronefly.db"
+
+    opts = _FakeInitOpts(config_path=cfg_path, db_path=db_path, force=False)
+    monkeypatch.setattr(init_cmd, "parse_init_args", lambda _args: opts)
+
+    monkeypatch.setattr(sys, "argv", ["dronefly", "init"])
+    with pytest.raises(SystemExit) as exc_info:
+        cli_main.main()
+
+    err = capsys.readouterr()
+    assert exc_info.value.code == 2
+    assert "Use --force to overwrite." in err.err
+
+
+def test_run_single_command_sets_per_page_zero(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    ctx = SimpleNamespace(per_page=20)
+    dispatched: list[tuple[Any, str, Any, tuple[str, ...]]] = []
+
+    async def fake_get_context() -> SimpleNamespace:
+        return ctx
+
+    class FakeCLICommands:
+        def __init__(self, *, loop: Any, format: Any, console: Any) -> None:
+            self.loop = loop
+            self.format = format
+            self.console = console
+
+    async def fake_do_command(
+        commands: Any, command: str, passed_ctx: Any, *args: str
+    ) -> None:
+        dispatched.append((commands, command, passed_ctx, args))
+
+    monkeypatch.setattr(cli_main, "get_context", fake_get_context)
+    monkeypatch.setattr(cli_main, "CLICommands", FakeCLICommands)
+    monkeypatch.setattr(cli_main, "do_command", fake_do_command)
+
+    monkeypatch.setattr(sys, "argv", ["dronefly", "taxon", "show", "95922"])
+    cli_main.main()
+
+    assert ctx.per_page == 0
+    assert len(dispatched) == 1
+    _, cmd_name, passed_ctx, cmd_args = dispatched[0]
+    assert cmd_name == "taxon"
+    assert passed_ctx is ctx
+    assert cmd_args == ("show", "95922")
+
+
+def test_no_args_starts_command_loop_with_per_page_20(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    ctx = SimpleNamespace(per_page=0)
+    loop_calls: list[Any] = []
+
+    async def fake_get_context() -> SimpleNamespace:
+        return ctx
+
+    class FakeCLICommands:
+        def __init__(self, *, loop: Any, format: Any, console: Any) -> None:
+            self.loop = loop
+            self.format = format
+            self.console = console
+
+    async def fake_start_command_loop(
+        commands: Any, passed_ctx: Any, histfile: Any, histfile_size: Any
+    ) -> None:
+        loop_calls.append((commands, passed_ctx, histfile, histfile_size))
+
+    monkeypatch.setattr(cli_main, "get_context", fake_get_context)
+    monkeypatch.setattr(cli_main, "CLICommands", FakeCLICommands)
+    monkeypatch.setattr(cli_main, "start_command_loop", fake_start_command_loop)
+
+    monkeypatch.setattr(sys, "argv", ["dronefly"])
+    cli_main.main()
+
+    assert ctx.per_page == 20
+    assert len(loop_calls) == 1
+    assert loop_calls[0][1] is ctx

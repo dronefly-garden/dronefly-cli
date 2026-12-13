@@ -15,6 +15,7 @@ from rich.console import Console
 from rich.markdown import Markdown
 
 from .init_cmd import run_init
+from .toml_cmd import run_import, run_export
 
 console = Console()
 err_console = Console(stderr=True)
@@ -22,9 +23,10 @@ histfile = os.path.expanduser("~/.dronefly_history")
 histfile_size = 1000
 
 
-def parse_cli_options(argv: list[str]) -> tuple[Format, list[str]]:
-    """Extract leading output-format flags and resolve Rich vs. Markdown mode."""
+def parse_cli_options(argv: list[str]) -> tuple[Format, bool, list[str]]:
+    """Extract leading CLI flags and resolve Rich vs. Markdown mode."""
     forced_format: Format | None = None
+    show_help = False
     remaining: list[str] = []
 
     parsing_flags = True
@@ -32,20 +34,25 @@ def parse_cli_options(argv: list[str]) -> tuple[Format, list[str]]:
         if parsing_flags and arg == "--":
             parsing_flags = False
             continue
+        if parsing_flags and arg in ("-h", "--help"):
+            show_help = True
+            continue
         if parsing_flags and arg in ("--rich", "--markdown"):
             selected = Format.rich if arg == "--rich" else Format.markdown
             if forced_format is not None and forced_format != selected:
                 raise ArgumentError("Cannot specify both --rich and --markdown.")
             forced_format = selected
             continue
+        if parsing_flags and arg.startswith("-") and arg != "-":
+            raise ArgumentError(f"Unknown option: {arg}")
         parsing_flags = False
         remaining.append(arg)
 
     if forced_format is not None:
-        return forced_format, remaining
+        return forced_format, show_help, remaining
 
     output_format = Format.rich if sys.stdout.isatty() else Format.markdown
-    return output_format, remaining
+    return output_format, show_help, remaining
 
 
 def print_output(response, output_format: Format, active_console: Console) -> None:
@@ -151,6 +158,52 @@ async def do_command(commands, command_str: str, ctx: Context, *args):
             print(err, file=sys.stderr)
 
 
+def format_commands_index() -> str:
+    """Format public CLICommands routines plus the standalone help command."""
+    command_entries = [
+        *(
+            member
+            for member in getmembers(CLICommands, predicate=isroutine)
+            if not member[0].startswith("_")
+        ),
+        ("help", help),
+    ]
+    command_entries.sort(key=lambda item: item[0])
+    width = max(len(name) for name, _ in command_entries)
+
+    lines: list[str] = []
+    for name, fn in command_entries:
+        line = name.replace("_", " ").ljust(width)
+        if fn.__doc__:
+            line += "    " + fn.__doc__.splitlines()[0]
+        lines.append(line)
+    return "\n".join(lines)
+
+
+def format_cli_help(cli_commands_help: str | None = None) -> str:
+    """Render top-level CLI options/commands separate from Dronefly commands."""
+    cli_section = "\n".join(
+        [
+            "CLI Options:",
+            "  -h, --help          Show this help message and exit",
+            "",
+            "CLI Commands:",
+            "  init                Initialize config and Schema v5 SQLite database",
+            "  import <file.toml>  Import workspace TOML (and relative includes) into SQLite",
+            "  export <out.toml>   Export workspace state from SQLite to TOML",
+        ]
+    )
+    commands_section = "\n".join(
+        [
+            "Dronefly Commands:",
+            format_commands_index(),
+        ]
+    )
+    if cli_commands_help:
+        cli_section = f"{cli_section}\n\n{cli_commands_help}"
+    return f"{cli_section}\n\n{commands_section}"
+
+
 async def get_context():
     workspace = load_workspace()
     default_user_id = (
@@ -222,14 +275,31 @@ async def start_command_loop(commands, ctx, histfile, histfile_size):
 
 async def start():
     try:
-        output_format, cli_args = parse_cli_options(sys.argv[1:])
+        output_format, show_help, cli_args = parse_cli_options(sys.argv[1:])
         active_console = (
             Console(force_terminal=True) if output_format == Format.rich else console
         )
+        if show_help:
+            print_output(format_cli_help(), output_format, active_console)
+            return
         if len(cli_args) > 0 and cli_args[0] == "init":
             try:
                 summary = await run_init(tuple(cli_args[1:]))
             except (ValueError, FileExistsError) as err:
+                raise ArgumentError(str(err)) from err
+            print_output(summary, output_format, active_console)
+            return
+        if len(cli_args) > 0 and cli_args[0] == "import":
+            try:
+                summary = await run_import(tuple(cli_args[1:]))
+            except (ValueError, FileNotFoundError, FileExistsError) as err:
+                raise ArgumentError(str(err)) from err
+            print_output(summary, output_format, active_console)
+            return
+        if len(cli_args) > 0 and cli_args[0] == "export":
+            try:
+                summary = await run_export(tuple(cli_args[1:]))
+            except (ValueError, FileNotFoundError, FileExistsError) as err:
                 raise ArgumentError(str(err)) from err
             print_output(summary, output_format, active_console)
             return

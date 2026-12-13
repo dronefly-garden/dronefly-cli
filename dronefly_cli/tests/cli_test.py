@@ -334,3 +334,99 @@ def test_do_command_user_me_lookup_error_writes_stderr(
 
     err = capsys.readouterr().err
     assert "Unknown iNaturalist user: me" in err
+
+
+def test_unknown_top_level_option_reports_unknown_option_and_exits_2(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(sys, "argv", ["dronefly", "-x"])
+
+    with pytest.raises(SystemExit) as exc_info:
+        cli_main.main()
+
+    err = capsys.readouterr().err
+    assert exc_info.value.code == 2
+    assert "Unknown option: -x" in err
+    assert "No such command" not in err
+
+
+def test_cli_import_and_export_roundtrip(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+
+    places_dir = tmp_path / "places"
+    places_dir.mkdir()
+    (places_dir / "canada.toml").write_text(
+        """
+[aliases.place]
+ns = { id = 6789, slug = "nova-scotia-ca", region = "atlantic" }
+""".strip() + "\n",
+        encoding="utf-8",
+    )
+
+    ws_path = tmp_path / "workspace.toml"
+    ws_path.write_text(
+        """
+[aliases]
+place = "./places/canada.toml"
+
+[workspace.bluff]
+default_place = "ns"
+""".strip() + "\n",
+        encoding="utf-8",
+    )
+
+    db_path = tmp_path / "state.db"
+    exported_path = tmp_path / "exported.toml"
+
+    monkeypatch.setattr(
+        sys, "argv", ["dronefly", "import", str(ws_path), "--db", str(db_path)]
+    )
+    cli_main.main()
+
+    assert db_path.is_file()
+    conn = sqlite3.connect(db_path)
+    try:
+        tables = {
+            r[0]
+            for r in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            ).fetchall()
+        }
+        assert {
+            "scopes",
+            "scoped_settings",
+            "scoped_aliases",
+            "user_profiles",
+        } <= tables
+    finally:
+        conn.close()
+
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["dronefly", "export", str(exported_path), "--db", str(db_path)],
+    )
+    cli_main.main()
+
+    assert exported_path.is_file()
+    assert "bluff" in exported_path.read_text(encoding="utf-8")
+
+
+def test_cli_import_missing_file_exits_2(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    missing = tmp_path / "nope.toml"
+    monkeypatch.setattr(sys, "argv", ["dronefly", "import", str(missing)])
+
+    with pytest.raises(SystemExit) as exc_info:
+        cli_main.main()
+
+    err = capsys.readouterr().err
+    assert exc_info.value.code == 2
+    assert "nope.toml" in err

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
+from io import StringIO
 import json
 from pathlib import Path
 import sqlite3
@@ -10,6 +11,8 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+
+from rich.console import Console
 
 from dronefly_cli import init_cmd
 from dronefly_cli import main as cli_main
@@ -256,3 +259,78 @@ def test_seed_initial_database_force_replaces_existing_db(tmp_path: Path) -> Non
         assert setting_count["cnt"] == 0
     finally:
         conn.close()
+
+
+def test_help_index_and_command_lookup(monkeypatch: pytest.MonkeyPatch) -> None:
+    class DummyCLICommands:
+        async def sample_cmd(self, ctx: Any) -> str:
+            """Run sample task\nMore details."""
+            return "ok"
+
+        async def _private_helper(self, ctx: Any) -> None:
+            """Should not appear in help."""
+
+    monkeypatch.setattr(cli_main, "CLICommands", DummyCLICommands)
+    ctx = SimpleNamespace()
+
+    index_text = asyncio.run(cli_main.help(ctx))
+    assert "sample cmd" in index_text
+    assert "Run sample task" in index_text
+    assert "help" in index_text
+    assert "_private helper" not in index_text
+
+    detail_text = asyncio.run(cli_main.help(ctx, "sample", "cmd"))
+    assert "Command:     sample cmd" in detail_text
+    assert "Run sample task" in detail_text
+
+    missing_text = asyncio.run(cli_main.help(ctx, "does_not_exist"))
+    assert missing_text == "No help for: does_not_exist"
+
+
+def test_do_command_user_me_dispatches_and_prints_output(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[tuple[Any, tuple[Any, ...]]] = []
+    printed: list[tuple[Any, Any, Any]] = []
+
+    class FakeCommands:
+        format = "plain"
+        console = Console(file=StringIO(), force_terminal=False)
+
+        async def user(self, ctx: Any, *args: Any) -> str:
+            calls.append((ctx, args))
+            return "User: benarmstrong (@benarmstrong)"
+
+    monkeypatch.setattr(
+        cli_main,
+        "print_output",
+        lambda resp, fmt, con: printed.append((resp, fmt, con)),
+    )
+
+    ctx = SimpleNamespace(workspace=SimpleNamespace(default_user="me"))
+    commands = FakeCommands()
+
+    asyncio.run(cli_main.do_command(commands, "user", ctx, "me"))
+
+    assert calls == [(ctx, ("me",))]
+    assert printed == [
+        ("User: benarmstrong (@benarmstrong)", "plain", commands.console)
+    ]
+
+
+def test_do_command_user_me_lookup_error_writes_stderr(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    class FailingCommands:
+        format = "plain"
+        console = Console(file=StringIO(), force_terminal=False)
+
+        async def user(self, ctx: Any, *args: Any) -> str:
+            raise LookupError("Unknown iNaturalist user: me")
+
+    ctx = SimpleNamespace()
+    asyncio.run(cli_main.do_command(FailingCommands(), "user", ctx, "me"))
+
+    err = capsys.readouterr().err
+    assert "Unknown iNaturalist user: me" in err

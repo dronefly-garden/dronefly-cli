@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
+import json
 from pathlib import Path
 import sqlite3
 import sys
@@ -162,7 +163,63 @@ def test_no_args_starts_command_loop_with_per_page_20(
     assert loop_calls[0][1] is ctx
 
 
-def test_seed_initial_database_creates_schema_and_profile(tmp_path: Path) -> None:
+def test_seed_initial_database_populates_profile_and_setting(tmp_path: Path) -> None:
+    db_path = tmp_path / "nested" / "workspace.db"
+
+    returned = asyncio.run(
+        init_cmd.seed_initial_database(
+            db_path,
+            inat_user_id=424242,
+            inat_place_id=6789,
+            force=False,
+        )
+    )
+
+    assert returned == db_path
+    assert db_path.is_file()
+
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    try:
+        scope_row = conn.execute(
+            "SELECT id, namespace, key FROM scopes WHERE namespace = ? AND key = ?",
+            ("cli.user", "default"),
+        ).fetchone()
+        assert scope_row is not None
+
+        profile_row = conn.execute(
+            """
+            SELECT inat_user_id, inat_place_id
+            FROM user_profiles
+            WHERE user_scope_id = ?
+            """,
+            (scope_row["id"],),
+        ).fetchone()
+        assert profile_row is not None
+        assert profile_row["inat_user_id"] == 424242
+        assert profile_row["inat_place_id"] == 6789
+
+        setting_row = conn.execute(
+            """
+            SELECT value_json
+            FROM scoped_settings
+            WHERE scope_id = ? AND name = ?
+            """,
+            (scope_row["id"], "inat_place_id"),
+        ).fetchone()
+        assert setting_row is not None
+        assert json.loads(setting_row["value_json"]) == 6789
+
+        alias_count = conn.execute(
+            "SELECT COUNT(*) AS cnt FROM scoped_aliases"
+        ).fetchone()
+        assert alias_count is not None
+        assert alias_count["cnt"] == 0
+    finally:
+        conn.close()
+
+
+def test_seed_initial_database_force_replaces_existing_db(tmp_path: Path) -> None:
     db_path = tmp_path / "workspace.db"
 
     asyncio.run(
@@ -173,30 +230,29 @@ def test_seed_initial_database_creates_schema_and_profile(tmp_path: Path) -> Non
             force=False,
         )
     )
-
-    assert db_path.is_file()
+    asyncio.run(
+        init_cmd.seed_initial_database(
+            db_path,
+            inat_user_id=100001,
+            inat_place_id=None,
+            force=True,
+        )
+    )
 
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
     try:
-        tables = {
-            row["name"]
-            for row in conn.execute(
-                "SELECT name FROM sqlite_master WHERE type = 'table'"
-            ).fetchall()
-        }
-        assert {
-            "scopes",
-            "scoped_settings",
-            "scoped_aliases",
-            "user_profiles",
-        } <= tables
-
         profile_row = conn.execute(
             "SELECT inat_user_id, inat_place_id FROM user_profiles LIMIT 1"
         ).fetchone()
         assert profile_row is not None
-        assert profile_row["inat_user_id"] == 424242
-        assert profile_row["inat_place_id"] == 6789
+        assert profile_row["inat_user_id"] == 100001
+        assert profile_row["inat_place_id"] is None
+
+        setting_count = conn.execute(
+            "SELECT COUNT(*) AS cnt FROM scoped_settings WHERE name = 'inat_place_id'"
+        ).fetchone()
+        assert setting_count is not None
+        assert setting_count["cnt"] == 0
     finally:
         conn.close()

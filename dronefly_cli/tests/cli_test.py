@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 from pathlib import Path
+import sqlite3
 import sys
 from types import SimpleNamespace
 from typing import Any
@@ -158,3 +160,43 @@ def test_no_args_starts_command_loop_with_per_page_20(
     assert ctx.per_page == 20
     assert len(loop_calls) == 1
     assert loop_calls[0][1] is ctx
+
+
+def test_seed_initial_database_creates_schema_and_profile(tmp_path: Path) -> None:
+    db_path = tmp_path / "workspace.db"
+
+    asyncio.run(
+        init_cmd.seed_initial_database(
+            db_path,
+            inat_user_id=424242,
+            inat_place_id=6789,
+            force=False,
+        )
+    )
+
+    assert db_path.is_file()
+
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    try:
+        tables = {
+            row["name"]
+            for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            ).fetchall()
+        }
+        assert {
+            "scopes",
+            "scoped_settings",
+            "scoped_aliases",
+            "user_profiles",
+        } <= tables
+
+        profile_row = conn.execute(
+            "SELECT inat_user_id, inat_place_id FROM user_profiles LIMIT 1"
+        ).fetchone()
+        assert profile_row is not None
+        assert profile_row["inat_user_id"] == 424242
+        assert profile_row["inat_place_id"] == 6789
+    finally:
+        conn.close()

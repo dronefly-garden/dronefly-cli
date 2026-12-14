@@ -14,6 +14,10 @@ import pytest
 
 from rich.console import Console
 
+from dronefly.core.workspace.red_json_importer import (
+    build_from_red_settings_json,
+    resolve_red_inat_settings_path,
+)
 from dronefly_cli import init_cmd
 from dronefly_cli import main as cli_main
 
@@ -373,6 +377,9 @@ ns = { id = 6789, slug = "nova-scotia-ca", region = "atlantic" }
 [aliases]
 place = "./places/canada.toml"
 
+[workspace.global]
+default_place = "ns"
+
 [workspace.bluff]
 default_place = "ns"
 """.strip() + "\n",
@@ -430,3 +437,131 @@ def test_cli_import_missing_file_exits_2(
     err = capsys.readouterr().err
     assert exc_info.value.code == 2
     assert "nope.toml" in err
+
+
+def test_cli_import_red_instance_format(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    red_cfg = tmp_path / "config.json"
+    cog_dir = tmp_path / "data" / "cogs" / "INatCog"
+    cog_dir.mkdir(parents=True)
+
+    settings_file = cog_dir / "settings.json"
+    settings_file.write_text('{"1607": {"GUILD": {}, "USER": {}}}', encoding="utf-8")
+    red_cfg.write_text(
+        json.dumps(
+            {
+                "Apis": {
+                    "DATA_PATH": str(tmp_path / "data"),
+                    "COG_PATH_APPEND": "cogs",
+                    "STORAGE_TYPE": "JSON",
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    db_path = tmp_path / "from_red.db"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "dronefly",
+            "import",
+            "Apis",
+            "--format",
+            "red",
+            "--red-config",
+            str(red_cfg),
+            "--db",
+            str(db_path),
+        ],
+    )
+    cli_main.main()
+    assert db_path.is_file()
+
+
+def test_resolve_and_build_from_red_settings_json(tmp_path: Path) -> None:
+    red_cfg = tmp_path / "config.json"
+    cog_dir = tmp_path / "data" / "cogs" / "INatCog"
+    cog_dir.mkdir(parents=True)
+    settings_path = cog_dir / "settings.json"
+
+    payload = {
+        "1607": {
+            "GUILD": {
+                "615263302485803019": {
+                    "home": 6712,
+                    "dot_taxon": False,
+                    "places": {"ns": 6853, "blufftrailns": 130864},
+                    "projects": {"twt": 126476},
+                    "event_projects": {
+                        "twt": {
+                            "project_id": "126476",
+                            "main": False,
+                            "role": None,
+                            "teams": None,
+                            "emoji": None,
+                        }
+                    },
+                }
+            },
+            "USER": {
+                "443127883846647808": {
+                    "inat_user_id": 545640,
+                    "known_in": [525711945270296587, 615263302485803019],
+                    "known_all": True,
+                    "server": 615263302485803019,
+                    "home": 6853,
+                }
+            },
+            "TEXTCHANNEL": {"624603879752990720": {"autoobs": True}},
+            "MEMBER": {
+                "615263302485803019": {"443127883846647808": {"auto_respond": "always"}}
+            },
+            "GLOBAL": {"users_cache": {"545640": {"total_results": 1}}},
+        }
+    }
+    settings_path.write_text(json.dumps(payload), encoding="utf-8")
+    red_cfg.write_text(
+        json.dumps(
+            {
+                "Apis": {
+                    "DATA_PATH": str(tmp_path / "data"),
+                    "COG_PATH_APPEND": "cogs",
+                    "STORAGE_TYPE": "JSON",
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    resolved = resolve_red_inat_settings_path("Apis", red_config_path=red_cfg)
+    assert resolved == settings_path
+
+    bundle = build_from_red_settings_json(resolved)
+    scope_keys = {s.scope_key for s in bundle.scopes}
+    assert ("workspace", "615263302485803019") in scope_keys
+    assert ("workspace", "525711945270296587") in scope_keys
+
+    home_settings = [
+        s
+        for s in bundle.settings
+        if s.scope_key == ("workspace", "615263302485803019")
+        and s.name == "inat_place_id"
+    ]
+    assert len(home_settings) == 1
+    assert home_settings[0].value == 6712
+
+    place_aliases = [
+        a
+        for a in bundle.aliases
+        if a.scope_key == ("workspace", "615263302485803019") and a.kind == "place"
+    ]
+    assert {
+        (a.alias, a.target_id, a.metadata.get("source_file")) for a in place_aliases
+    } == {
+        ("ns", 6853, str(settings_path)),
+        ("blufftrailns", 130864, str(settings_path)),
+    }

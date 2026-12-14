@@ -186,11 +186,20 @@ def format_cli_help(cli_commands_help: str | None = None) -> str:
         [
             "CLI Options:",
             "  -h, --help          Show this help message and exit",
+            "  --rich              Force Rich terminal formatting",
+            "  --markdown          Force Markdown output formatting",
             "",
             "CLI Commands:",
             "  init                Initialize config and Schema v5 SQLite database",
-            "  import <file.toml>  Import workspace TOML (and relative includes) into SQLite",
+            "  import <source>     Import workspace state into SQLite",
+            "    <source>          TOML file path (default) or Red-DiscordBot instance name",
+            "    --format FMT      Source format: toml (default) or red",
+            "    --red-config PATH Path to Red config.json (with --format red)",
+            "    --db PATH         Target SQLite database path",
+            "    --force           Overwrite existing database",
             "  export <out.toml>   Export workspace state from SQLite to TOML",
+            "    --db PATH         Source SQLite database path",
+            "    --force           Overwrite existing TOML file",
         ]
     )
     commands_section = "\n".join(

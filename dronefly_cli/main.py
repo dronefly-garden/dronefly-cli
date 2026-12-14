@@ -15,7 +15,7 @@ from rich.console import Console
 from rich.markdown import Markdown
 
 from .init_cmd import run_init
-from .toml_cmd import run_import, run_export
+from .workspace_cmd import run_import, run_export
 
 console = Console()
 err_console = Console(stderr=True)

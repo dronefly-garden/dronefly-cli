@@ -113,3 +113,6 @@ red_setup_logs
 
 # Visual Studio Code stuff
 .vscode/
+
+*.db
+*.toml

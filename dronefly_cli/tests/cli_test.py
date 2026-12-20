@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import sqlite3
 import sys
+import tomllib
 from types import SimpleNamespace
 from typing import Any
 
@@ -565,3 +566,59 @@ def test_resolve_and_build_from_red_settings_json(tmp_path: Path) -> None:
         ("ns", 6853, str(settings_path)),
         ("blufftrailns", 130864, str(settings_path)),
     }
+
+
+def test_cli_toml_import_and_export_roundtrip(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    places_dir = tmp_path / "places"
+    places_dir.mkdir()
+    (places_dir / "canada.toml").write_text(
+        """
+[aliases.place]
+ns = 6853
+blufftrailns = 130864
+""".strip() + "\n",
+        encoding="utf-8",
+    )
+
+    ws_path = tmp_path / "workspace.toml"
+    ws_path.write_text(
+        """
+[aliases]
+place = "./places/canada.toml"
+
+[defaults]
+inat_place_id = 6853
+
+[workspace.1]
+
+[workspace.1.defaults]
+inat_place_id = 130864
+""".strip() + "\n",
+        encoding="utf-8",
+    )
+
+    db_path = tmp_path / "workspace.db"
+    exported_path = tmp_path / "exported.toml"
+
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["dronefly", "import", str(ws_path), "--db", str(db_path)],
+    )
+    cli_main.main()
+    assert db_path.is_file()
+
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["dronefly", "export", str(exported_path), "--db", str(db_path)],
+    )
+    cli_main.main()
+    assert exported_path.is_file()
+
+    parsed = tomllib.loads(exported_path.read_text(encoding="utf-8"))
+    assert "workspace" in parsed
+    assert "1" in parsed["workspace"]

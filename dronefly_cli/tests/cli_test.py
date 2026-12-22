@@ -191,7 +191,7 @@ def test_seed_initial_database_populates_profile_and_setting(tmp_path: Path) -> 
     try:
         scope_row = conn.execute(
             "SELECT id, namespace, key FROM scopes WHERE namespace = ? AND key = ?",
-            ("cli.user", "default"),
+            ("user", "1"),
         ).fetchone()
         assert scope_row is not None
 

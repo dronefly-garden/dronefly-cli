@@ -137,8 +137,9 @@ def render_initial_config_toml(
             "# cnchfx25 = 220458",
             "",
             "# [workspace.1]",
-            '# label = "Halifax iNat Community"',
-            '# member_scope = ["event", 1] # "ever"',
+            '# _label = "Halifax iNat Community"',
+            '# member_event = 1 # "ever" (local event id; see inat_project_id',
+            "# in the [workspace.1.event.1] section below)",
             "",
             "# [workspace.1.defaults]",
             "# inat_place_id = 27573 # Halifax, CA, NS (County)",
@@ -180,7 +181,8 @@ async def seed_initial_database(
     initialize_schema(conn)
     ctrl = WorkspaceController(conn)
     try:
-        primary_user_scope = ("cli.user", "default")
+        # Match the [user.1] section / default_user = 1 in the generated TOML
+        primary_user_scope = ("user", "1")
         if inat_user_id is not None or inat_place_id is not None:
             await ctrl.upsert_user_profile(
                 primary_user_scope,
@@ -189,6 +191,9 @@ async def seed_initial_database(
             )
         if inat_place_id is not None:
             await ctrl.set_setting(primary_user_scope, "inat_place_id", inat_place_id)
+        # default_user is a scope reference; store it as ["user", "1"] so it
+        # round-trips back to `default_user = 1` in TOML
+        await ctrl.set_setting(("workspace", "global"), "default_user", ["user", "1"])
     finally:
         ctrl.close()
     return db_path

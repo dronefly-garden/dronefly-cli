@@ -138,7 +138,7 @@ def render_initial_config_toml(
             "",
             "# [workspace.1]",
             '# label = "Halifax iNat Community"',
-            '# member_scope_key = "workspace.1.event.1" # "ever"',
+            '# member_scope = ["event", 1] # "ever"',
             "",
             "# [workspace.1.defaults]",
             "# inat_place_id = 27573 # Halifax, CA, NS (County)",

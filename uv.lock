@@ -296,7 +296,7 @@ dev = [
 
 [[package]]
 name = "dronefly-core"
-version = "0.5.4.dev6"
+version = "0.5.4.dev8"
 source = { editable = "../dronefly-core" }
 dependencies = [
     { name = "dateparser" },

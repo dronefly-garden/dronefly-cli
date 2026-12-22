@@ -13,7 +13,7 @@ classifiers = [
 ]
 dependencies = [
     "pyreadline3>=3.4.1,<4",
-    "dronefly-core==0.5.4.dev6",
+    "dronefly-core==0.5.4.dev8",
     "rich>=13.2,<15",
 ]
 

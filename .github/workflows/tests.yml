@@ -5,16 +5,15 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-env:
-  LATEST_PY_VERSION: '3.11'
-
 jobs:
   build:
 
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.11"]
+        # Library: keep 3.11 (the bot's interpreter, Red requires it) and test up
+        # to the latest production CPython (3.14). Do not use 3.12+ only APIs.
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
       fail-fast: false
 
     steps:

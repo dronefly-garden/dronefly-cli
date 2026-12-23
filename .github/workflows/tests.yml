@@ -1,4 +1,4 @@
-name: Dronefly-main
+name: Dronefly-cli
 
 on: 
   push:

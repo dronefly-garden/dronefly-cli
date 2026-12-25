@@ -24,6 +24,7 @@ dronefly = "dronefly_cli.main:main"
 
 [tool.flake8]
 max-line-length = 100
+extend-ignore = "E203"
 
 [dependency-groups]
 dev = [
@@ -31,7 +32,8 @@ dev = [
     "pytest>=9.0,<10.dev0",
     "pytest-asyncio>=1.4.0,<1.5",
     "pylint>=4.1.3,<5",
-    "pre-commit>=4.6.1",
+    "pre-commit>=4.6.0",
+    "flake8-pyproject>=1.2.4,<2",
 ]
 
 [tool.black]
@@ -51,6 +53,7 @@ allow-direct-references = true
 packages = ["dronefly_cli"]
 
 [tool.uv]
+default-groups = "all"
 prerelease = "allow"
 
 [tool.uv.sources]

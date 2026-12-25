@@ -16,7 +16,7 @@ classifiers = [
 dependencies = [
     "pyreadline3>=3.4.1,<4",
     "dronefly-core==0.7.0.dev1",
-    "rich>=13.2,<15",
+    "rich>=13.2,<16",
 ]
 
 [project.scripts]
@@ -55,6 +55,12 @@ packages = ["dronefly_cli"]
 [tool.uv]
 default-groups = "all"
 prerelease = "allow"
+constraint-dependencies = [
+    "certifi>=2026.10.18",
+    "cryptography>=50.0.0",
+    "urllib3>=2.8.0",
+    "virtualenv>=21.14.9",
+]
 
 [tool.uv.sources]
 dronefly-core = { path = "../dronefly-core", editable = true }

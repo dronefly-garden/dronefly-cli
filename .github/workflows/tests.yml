@@ -17,7 +17,19 @@ jobs:
       fail-fast: false
 
     steps:
+    # Checked out into a subdirectory so that the checkout root contains the
+    # `dronefly-cli` and `dronefly-core` siblings, matching the layout that
+    # pyproject.toml's `dronefly-core = { path = "../dronefly-core" }` source and
+    # uv.lock's editable entry expect. Checking the repo out on its own makes
+    # `uv sync --locked` fail with "Distribution not found at: ../dronefly-core".
     - uses: actions/checkout@v7.0.0
+      with:
+        path: dronefly-cli
+
+    - uses: actions/checkout@v7.0.0
+      with:
+        repository: dronefly-garden/dronefly-core
+        path: dronefly-core
 
     - name: Install uv
       uses: astral-sh/setup-uv@v8.3.2
@@ -25,8 +37,15 @@ jobs:
         enable-cache: true
         python-version: ${{ matrix.python-version }}
 
+    # --locked verifies the committed uv.lock resolves; because dronefly-core is
+    # a path source, this also requires core@main to still be the version pinned
+    # in pyproject.toml (`dronefly-core==X`). A version bump in core therefore
+    # needs the pin bump and relock here in the same round, and a red build here
+    # means exactly that.
     - name: Install dependencies
+      working-directory: dronefly-cli
       run: uv sync --locked --all-extras --dev
 
     - name: Test with pytest
+      working-directory: dronefly-cli
       run: uv run pytest

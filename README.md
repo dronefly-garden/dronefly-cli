@@ -1,12 +1,15 @@
 # Dronefly command-line client
 
+Part of the [Dronefly Project](https://github.com/dronefly-garden), developed and
+maintained by the Dronefly Project team.
+
 The dronefly-cli command-line client will provide a standalone text user
 interface that can perform a usable subset of Dronefly Discord bot's
 capabilities, built solely with Dronefly core.
 
 # Installation
 
-The 0.7 series is in development and is published as pre-releases (`0.7.0.dev2`
+The 0.7 series is in development and is published as pre-releases (`0.7.0.dev3`
 today); installing it gives you the current work rather than an old stable
 release. There is no API or data compatibility promise until 0.7.0.
 
@@ -56,7 +59,7 @@ There is no config storage yet. You can provide the default user with `User.inat
 
 For example, with `INAT_PLACE_ID=6853`, the taxon command shows introduction means for the configured place, Nova Scotia.
 
-On Windows, run it in [Windows Terminal](https://github.com/microsoft/terminal) for the best results, as it supports all of the rich formatting: clickable links, italics, strikethrough, and colour. This is a screenshot produced on the developer's workstation:
+On Windows, run it in [Windows Terminal](https://github.com/microsoft/terminal) for the best results, as it supports all of the rich formatting: clickable links, italics, strikethrough, and colour. This is a screenshot produced on a development workstation:
 
 ![image](https://user-images.githubusercontent.com/1204376/216164744-b11f307c-70b7-44db-b220-c379f6334abc.png)
 

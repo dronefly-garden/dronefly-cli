@@ -16,6 +16,11 @@ with `uvx`:
 $ uvx --from dronefly-cli dronefly
 ```
 
+That installs the last published release. The unreleased 0.7 code lives in the Dronefly
+workspace: from a `dronefly` checkout there, run it in the shared virtualenv with
+`../dronefly/setup.sh cli` (same arguments as `dronefly`; `../dronefly/setup.sh cli --help`
+lists them).
+
 If all went well, it will fetch any dependencies, initialize the environment,
 and run the `dronefly` cli. You should arrive at a Dronefly `(=)` prompt where
 you can test it with the `taxon` command to look up taxa by name. For example:

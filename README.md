@@ -6,20 +6,33 @@ capabilities, built solely with Dronefly core.
 
 # Installation
 
-The fastest and most reliable way to get up and running with `dronefly-cli` is
-with `uvx`:
+The 0.7 series is in development and is published as pre-releases (`0.7.0.dev1`
+today); installing it gives you the current work rather than an old stable
+release. There is no API or data compatibility promise until 0.7.0.
+
+With pip:
+
+```sh
+$ pip install dronefly-cli
+```
+
+With uv:
 
 1. First install `uv`: https://docs.astral.sh/uv
 2. Run it with `uvx`:
 
 ```sh
-$ uvx --from dronefly-cli dronefly
+$ uvx --prerelease=allow --from dronefly-cli dronefly
 ```
 
-That installs the last published release. The unreleased 0.7 code lives in the Dronefly
-workspace: from a `dronefly` checkout there, run it in the shared virtualenv with
-`../dronefly/setup.sh cli` (same arguments as `dronefly`; `../dronefly/setup.sh cli --help`
-lists them).
+`uvx` needs `--prerelease=allow` (and so does `uv pip compile`) because uv is
+stricter than pip about the pre-release dependency pin inside the package;
+`pip install` and `uv pip install` need no flag. The pre-0.7 stable releases
+were removed from PyPI so that a plain install resolves the current work.
+
+To run it from a checkout of the Dronefly workspace instead, use the shared
+virtualenv: from a `dronefly` checkout, `../dronefly/setup.sh cli` (same arguments
+as `dronefly`; `../dronefly/setup.sh cli --help` lists them).
 
 If all went well, it will fetch any dependencies, initialize the environment,
 and run the `dronefly` cli. You should arrive at a Dronefly `(=)` prompt where

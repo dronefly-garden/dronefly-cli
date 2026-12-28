@@ -367,7 +367,9 @@ name = "dronefly-cli"
 version = "0.7.0.dev1"
 source = { editable = "." }
 dependencies = [
+    { name = "attrs" },
     { name = "dronefly-core" },
+    { name = "pyinaturalist" },
     { name = "pyreadline3" },
     { name = "rich" },
 ]
@@ -384,7 +386,9 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "attrs", specifier = ">=26.1.0,<27" },
     { name = "dronefly-core", editable = "../dronefly-core" },
+    { name = "pyinaturalist", specifier = ">=1.0.0.dev3" },
     { name = "pyreadline3", specifier = ">=3.4.1,<4" },
     { name = "rich", specifier = ">=13.2,<16" },
 ]
@@ -404,10 +408,12 @@ name = "dronefly-core"
 version = "0.7.0.dev1"
 source = { editable = "../dronefly-core" }
 dependencies = [
+    { name = "attrs" },
     { name = "dateparser" },
     { name = "filelock" },
     { name = "html2markdown" },
     { name = "inflect" },
+    { name = "platformdirs" },
     { name = "pyinaturalist" },
     { name = "requests" },
     { name = "rich" },
@@ -417,10 +423,12 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "attrs", specifier = ">=26.1.0,<27" },
     { name = "dateparser", specifier = ">=1.1.1,<2" },
     { name = "filelock", specifier = ">=4.3.2,<5" },
     { name = "html2markdown", specifier = ">=0.1.7,<0.2" },
     { name = "inflect", specifier = ">=5.3.0,<6" },
+    { name = "platformdirs", specifier = ">=4.14.10,<5" },
     { name = "pyinaturalist", specifier = ">=1.0.0.dev3" },
     { name = "requests", specifier = ">=2.34.2" },
     { name = "rich", specifier = ">=13.4" },
@@ -678,11 +686,11 @@ wheels = [
 
 [[package]]
 name = "platformdirs"
-version = "4.10.1"
+version = "4.16.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/52/cd/4f25b2f95b23f5d2c9c1fe43e49841bff5800562149b2666afc09309aa8f/platformdirs-4.10.1.tar.gz", hash = "sha256:ceab4084426fe6319ce18e86deada8ab1b7487c7aee7040c55e277c9ae793695", size = 31678, upload-time = "2026-07-18T03:53:43.808Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b8/8d/c3b0840a40572d99481fdec63432d5c628be59b9757f1c94252c6196a8b6/platformdirs-4.16.0.tar.gz", hash = "sha256:95b650a05a7ff99a7b1dc618e19ae3fd4711431d0bd42fef3ece7d4014b6a2ef", size = 90767, upload-time = "2026-12-18T00:04:30.806Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ec/73/6fd0bb9ce84138c3857f12e9de63bc901852975a092d545f18087a204aa2/platformdirs-4.10.1-py3-none-any.whl", hash = "sha256:0e4eff26be2d75293977f7cddc153fd9b8eaa7fb0c7b64ffe4076cb443117443", size = 22906, upload-time = "2026-07-18T03:53:42.576Z" },
+    { url = "https://files.pythonhosted.org/packages/f3/6a/0fa5bfa0587d7d9285b6d07bfbd1b27bd73cfd934119bd58998e77550c4d/platformdirs-4.16.0-py3-none-any.whl", hash = "sha256:b1e850499b77dd0c1d949a34c72f54efa964c59e66eb94bcc9ea05ceeb33dc18", size = 95660, upload-time = "2026-12-18T00:04:29.487Z" },
 ]
 
 [[package]]

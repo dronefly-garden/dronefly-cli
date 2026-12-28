@@ -13,11 +13,20 @@ classifiers = [
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
 ]
+# attrs and pyinaturalist are imported directly by dronefly_cli; until 0.7 they
+# arrived only transitively. Floors match dronefly-core's.
 dependencies = [
     "pyreadline3>=3.4.1,<4",
     "dronefly-core==0.7.0.dev1",
     "rich>=13.2,<16",
+    "attrs>=26.1.0,<27",
+    "pyinaturalist>=1.0.0.dev3",
 ]
+
+[project.urls]
+Homepage = "https://dronefly.readthedocs.io"
+Source = "https://github.com/dronefly-garden/dronefly-cli"
+Issues = "https://github.com/dronefly-garden/dronefly-cli/issues"
 
 [project.scripts]
 dronefly = "dronefly_cli.main:main"
@@ -46,11 +55,9 @@ exclude_dirs = ["tests"]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
-[tool.hatch.metadata]
-allow-direct-references = true
-
 [tool.hatch.build.targets.wheel]
 packages = ["dronefly_cli"]
+exclude = ["dronefly_cli/tests"]
 
 [tool.uv]
 default-groups = "all"
@@ -66,13 +73,3 @@ constraint-dependencies = [
 [tool.uv.sources]
 dronefly-core = { path = "../dronefly-core", editable = true }
 dronefly-cli = { workspace = true }
-
-[tool.setuptools]
-packages = ["dronefly_cli"]
-
-[tool.setuptools.package-dir]
-"" = "."
-
-[uv.tool.build-backend]
-module-name = "dronefly_cli"
-module-root = ""

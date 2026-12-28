@@ -6,7 +6,7 @@ capabilities, built solely with Dronefly core.
 
 # Installation
 
-The 0.7 series is in development and is published as pre-releases (`0.7.0.dev1`
+The 0.7 series is in development and is published as pre-releases (`0.7.0.dev2`
 today); installing it gives you the current work rather than an old stable
 release. There is no API or data compatibility promise until 0.7.0.
 

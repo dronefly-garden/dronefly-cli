@@ -3,7 +3,7 @@
 Part of the [Dronefly Project](https://github.com/dronefly-garden), developed and
 maintained by the Dronefly Project team.
 
-The dronefly-cli command-line client will provide a standalone text user
+The dronefly-cli command-line client provides a standalone text user
 interface that can perform a usable subset of Dronefly Discord bot's
 capabilities, built solely with Dronefly core.
 
@@ -67,9 +67,9 @@ On Windows, run it in [Windows Terminal](https://github.com/microsoft/terminal) 
 
 ## Dronefly core
 
-The [dronefly-core](https://github.com/dronefly-garden/dronefly-core) package is
-an incomplete rewrite of [Dronefly](https://dronefly.readthedocs.io) Discord
-bot's core components.
+The [dronefly-core](https://github.com/dronefly-garden/dronefly-core) package
+provides the platform-agnostic domain models, iNaturalist services, and
+persistence for the Dronefly Project.
 
 ## Dronefly Discord bot
 

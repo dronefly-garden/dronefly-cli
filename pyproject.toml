@@ -1,6 +1,6 @@
 [project]
 name = "dronefly-cli"
-version = "0.7.0.dev3"
+version = "0.7.1.dev1"
 description = "Dronefly command-line interface"
 authors = [{ name = "Dronefly Project team" }]
 requires-python = ">=3.11.5,<3.15"
@@ -17,7 +17,7 @@ classifiers = [
 # arrived only transitively. Floors match dronefly-core's.
 dependencies = [
     "pyreadline3>=3.4.1,<4",
-    "dronefly-core==0.7.0.dev3",
+    "dronefly-core==0.7.1.dev1",
     "rich>=13.2,<16",
     "attrs>=26.1.0,<27",
     "pyinaturalist>=1.0.0.dev3",

@@ -303,7 +303,7 @@ class CLICommands(Commands):
         """Select entry on current page"""
         if not ctx.page_formatter:
             raise CommandError("Type a command that has pages first")
-        _page = await ctx.page_formatter.source.get_page(ctx.page_number)
+        _page = await ctx.page_formatter.source.page(ctx.page_number)
         page_len = len(_page)
         if sel > page_len or sel < 1:
             msg = "Specify entry 1"
@@ -349,7 +349,7 @@ class CLICommands(Commands):
         ctx = client.ctx
         formatter = ctx.page_formatter
         if formatter and getattr(formatter, "source", None):
-            page = await formatter.source.get_page(ctx.page_number)
+            page = await formatter.source.page(ctx.page_number)
             taxon = await client.taxa.populate(page[ctx.selected])
         else:
             raise CommandError("Select a taxon first")

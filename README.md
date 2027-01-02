@@ -55,7 +55,41 @@ $\tt\textcolor{gold}{(=)}$ quit
 
 # Configuration
 
-There is no config storage yet. You can provide the default user with `User.inat_place_id` and `User.inat_user_id` values by setting the corresponding `INAT_PLACE_ID` and `INAT_USER_ID` environment variables.
+`dronefly init --with-db` creates the workspace the CLI runs on, under your user
+config and data directories (`~/.config/dronefly/workspace.toml` and
+`~/.local/share/dronefly-core/workspace.db` on Linux):
+
+```sh
+$ dronefly init --with-db --inat-user-id 545640 --inat-place-id 6853
+```
+
+- `workspace.toml` is a human-authored, read-only seed/overlay; `workspace.db` is the
+  schema v5 SQLite workspace (SQLite takes precedence over the TOML).
+- Your iNat user and home place live in that database, as they do in the Discord bot:
+
+```sh
+(=) user add benarmstrong       # link your iNat user (login or iNat user id)
+(=) user                        # show your profile, with member badge if applicable
+(=) user list                   # local users stored in the workspace
+(=) user remove                 # unlink your iNat user (aliases/settings are kept)
+(=) user set                    # show your iNat settings
+(=) user set lang fr            # preferred language for common names (`clear` to unset)
+(=) user set home "Nova Scotia" # your home place, by name, id or alias
+(=) user set home 6853
+```
+
+`user set` covers the iNat settings only: `home` (place) and `lang`. The Discord
+settings on the same stored profile (`known`, `server`) are deliberately not
+editable from the CLI - use a `sqlite3` client on the database if you really need
+to, and note that pointing the CLI at a bot's own `workspace.db` writes to live
+bot data.
+
+Without a database the CLI still reads taxa, observations and user profiles, but
+nothing is stored, and `user add`/`user remove`/`user list`/`user set` tell you to
+run `dronefly init --with-db` first.
+
+You can still override the session's defaults with the `INAT_PLACE_ID` and
+`INAT_USER_ID` environment variables.
 
 For example, with `INAT_PLACE_ID=6853`, the taxon command shows introduction means for the configured place, Nova Scotia.
 

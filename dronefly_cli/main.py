@@ -6,15 +6,18 @@ import re
 import sys
 import readline
 from inspect import getmembers, isroutine
+from typing import Any
 
-from dronefly.core import CLICommands, Format
-from dronefly.core.models import Context, load_workspace, User as DroneflyUser
+from dronefly.core import CLICommands, Commands, Format
+from dronefly.core.models import Context, User as DroneflyUser
+from dronefly.core.models.workspace import CoreConfigWorkspace
 from dronefly.core.commands import ArgumentError, CommandError
 from dronefly.core.constants import INAT_USER_DEFAULT_PARAMS
 from rich.console import Console
 from rich.markdown import Markdown
 
 from .init_cmd import run_init
+from .workspace import close_workspace, open_workspace, resolve_default_user_key
 from .workspace_cmd import run_import, run_export
 
 console = Console()
@@ -83,40 +86,42 @@ def get_styled_prompt_str(markup: str = "[bold gold1](=)[/bold gold1] ") -> str:
     return re.sub(r"(\x1b\[[0-9;]*m)", r"\001\1\002", raw_prompt)
 
 
+def is_port_service(func) -> bool:
+    """True for a core `Commands` service, which is API for ports, not a CLI command."""
+    function = getattr(func, "__func__", func)
+    return getattr(Commands, getattr(function, "__name__", ""), None) is function
+
+
+def cli_command_members() -> list[tuple[str, Any]]:
+    """Public routines that CLICommands defines as CLI commands.
+
+    Public routines inherited from the port-neutral `Commands` base are services that
+    ports call (`run_user`, `run_user_add`, `run_user_set`, `run_user_remove`); they
+    are not user-facing commands, so they are left out of the help index and are not
+    dispatchable. A CLI command that shadows such a name is its own routine and counts.
+    """
+    return [
+        member
+        for member in getmembers(CLICommands, predicate=isroutine)
+        if member[0][0] != "_" and not is_port_service(member[1])
+    ]
+
+
 async def help(ctx, *args):
     """Show help
     Usage:
                  help             Show help index
                  help <command>   Show help for command"""  # noqa: E501
 
-    def format_help_index_command(command, command_width):
-        command_help = f"{command[0].replace('_',' ').ljust(command_width)}"
-        if command[1].__doc__:
-            command_help += "    " + command[1].__doc__.splitlines()[0]
-        return command_help
-
     if len(args) == 0:
-        commands = [
-            *(
-                member
-                for member in getmembers(CLICommands, predicate=isroutine)
-                if member[0][0] != "_"
-            ),
-            ("help", help),
-        ]
-        commands.sort(key=lambda x: x[0])
-        longest = max(len(member[0]) for member in commands)
-        response = "\n".join(
-            format_help_index_command(command, longest) for command in commands
-        )
-        return response
+        return format_commands_index()
     command_name = "_".join(args)
     if command_name[0] != "_":
         if command_name == "help":
             command = help
         else:
             command = getattr(CLICommands, command_name, None)
-        if callable(command):
+        if callable(command) and not is_port_service(command):
             return f"Command:     {command_name.replace('_', ' ')}\nDescription: {command.__doc__}"
     return f"No help for: {' '.join(args)}"
 
@@ -134,11 +139,11 @@ async def do_command(commands, command_str: str, ctx: Context, *args):
             command = help
         if not command:
             command = getattr(commands, command_str, None)
-        if not callable(command):
+        if not callable(command) or is_port_service(command):
             raise CommandError(f"No such command: {command_str}")
         # TODO: Use command signatures to provide argument validation and conversion.
         if (
-            command_str not in ["life", "next", "prev", "page", "help", "init"]
+            command_str not in ["life", "next", "prev", "page", "help", "init", "user"]
         ) and not _args:
             raise ArgumentError("No arguments")
         if command_str in ["next", "prev"] and _args:
@@ -160,14 +165,7 @@ async def do_command(commands, command_str: str, ctx: Context, *args):
 
 def format_commands_index() -> str:
     """Format public CLICommands routines plus the standalone help command."""
-    command_entries = [
-        *(
-            member
-            for member in getmembers(CLICommands, predicate=isroutine)
-            if not member[0].startswith("_")
-        ),
-        ("help", help),
-    ]
+    command_entries = [*cli_command_members(), ("help", help)]
     command_entries.sort(key=lambda item: item[0])
     width = max(len(name) for name, _ in command_entries)
 
@@ -214,20 +212,24 @@ def format_cli_help(cli_commands_help: str | None = None) -> str:
 
 
 async def get_context():
-    workspace = load_workspace()
-    default_user_id = (
-        workspace.default_user if workspace.default_user is not None else 1
-    )
-    # Persist the resolved default so downstream workspace lookups (e.g. the
-    # `user me` membership/badge check) see the same user key that was used to
-    # build this context, even when the config does not set `default_user`.
-    workspace.default_user = default_user_id
+    workspace = open_workspace()
+    default_user_id = await resolve_default_user_key(workspace)
+    # Persist the resolved default on the TOML model so downstream workspace
+    # lookups (e.g. the `user me` membership/badge check) see the same user key
+    # that was used to build this context, even when the config does not set
+    # `default_user`. The layered workspace reads its `default_user` setting
+    # through `default_user_ref()` instead.
+    if isinstance(workspace, CoreConfigWorkspace):
+        workspace.default_user = default_user_id
     user_config = await workspace.user(default_user_id)
     user_params = {"id": default_user_id}
     for param in ("inat_user_id", *INAT_USER_DEFAULT_PARAMS):
         param_value = None
         if user_config:
             param_value = user_config.get(param)
+            if param_value is None and param == "inat_lang":
+                # A stored user profile names the preferred language `lang`.
+                param_value = user_config.get("lang")
         if not param_value:
             param_value = os.environ.get(param.upper())
             if param_value and param_value.isnumeric():
@@ -319,15 +321,23 @@ async def start():
     ctx = await get_context()
 
     loop = asyncio.get_running_loop()
-    commands = CLICommands(loop=loop, format=output_format, console=active_console)
-    if len(cli_args) == 0:
-        ctx.per_page = 20
-        await start_command_loop(commands, ctx, histfile, histfile_size)
-    else:
-        ctx.per_page = 0
-        command = cli_args[0]
-        args = cli_args[1:]
-        await do_command(commands, command, ctx, *args)
+    commands = CLICommands(
+        loop=loop,
+        format=output_format,
+        console=active_console,
+        workspace=ctx.workspace,
+    )
+    try:
+        if len(cli_args) == 0:
+            ctx.per_page = 20
+            await start_command_loop(commands, ctx, histfile, histfile_size)
+        else:
+            ctx.per_page = 0
+            command = cli_args[0]
+            args = cli_args[1:]
+            await do_command(commands, command, ctx, *args)
+    finally:
+        close_workspace(ctx.workspace)
 
 
 def main():

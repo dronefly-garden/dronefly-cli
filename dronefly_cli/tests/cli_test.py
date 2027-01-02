@@ -15,12 +15,16 @@ import pytest
 
 from rich.console import Console
 
+from dronefly.core.commands.constants import Format
+from dronefly.core.models.workspace import CoreConfigWorkspace, LayeredWorkspace
+from dronefly.core.parsers.natural import NaturalParser
 from dronefly.core.workspace.red_json_importer import (
     build_from_red_settings_json,
     resolve_red_inat_settings_path,
 )
 from dronefly_cli import init_cmd
 from dronefly_cli import main as cli_main
+from dronefly_cli import workspace as cli_workspace
 
 
 @dataclass
@@ -107,17 +111,21 @@ def test_init_existing_config_without_force_exits_2(
 def test_run_single_command_sets_per_page_zero(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    ctx = SimpleNamespace(per_page=20)
+    workspace = SimpleNamespace()
+    ctx = SimpleNamespace(per_page=20, workspace=workspace)
     dispatched: list[tuple[Any, str, Any, tuple[str, ...]]] = []
 
     async def fake_get_context() -> SimpleNamespace:
         return ctx
 
     class FakeCLICommands:
-        def __init__(self, *, loop: Any, format: Any, console: Any) -> None:
+        def __init__(
+            self, *, loop: Any, format: Any, console: Any, workspace: Any
+        ) -> None:
             self.loop = loop
             self.format = format
             self.console = console
+            self.workspace = workspace
 
     async def fake_do_command(
         commands: Any, command: str, passed_ctx: Any, *args: str
@@ -142,17 +150,21 @@ def test_run_single_command_sets_per_page_zero(
 def test_no_args_starts_command_loop_with_per_page_20(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    ctx = SimpleNamespace(per_page=0)
+    workspace = SimpleNamespace()
+    ctx = SimpleNamespace(per_page=0, workspace=workspace)
     loop_calls: list[Any] = []
 
     async def fake_get_context() -> SimpleNamespace:
         return ctx
 
     class FakeCLICommands:
-        def __init__(self, *, loop: Any, format: Any, console: Any) -> None:
+        def __init__(
+            self, *, loop: Any, format: Any, console: Any, workspace: Any
+        ) -> None:
             self.loop = loop
             self.format = format
             self.console = console
+            self.workspace = workspace
 
     async def fake_start_command_loop(
         commands: Any, passed_ctx: Any, histfile: Any, histfile_size: Any
@@ -290,6 +302,120 @@ def test_help_index_and_command_lookup(monkeypatch: pytest.MonkeyPatch) -> None:
 
     missing_text = asyncio.run(cli_main.help(ctx, "does_not_exist"))
     assert missing_text == "No help for: does_not_exist"
+
+
+def test_cli_help_lists_cli_commands_and_dronefly_commands() -> None:
+    help_text = cli_main.format_cli_help()
+
+    assert "CLI Options:" in help_text
+    assert "CLI Commands:" in help_text
+    assert "init" in help_text
+    assert "import <source>" in help_text
+    assert "export <out.toml>" in help_text
+    assert "Dronefly Commands:" in help_text
+
+
+def test_help_index_omits_port_neutral_services() -> None:
+    """Core's port-neutral services are API for ports, not CLI commands."""
+    ctx = SimpleNamespace()
+
+    index_text = asyncio.run(cli_main.help(ctx))
+    assert "user add" in index_text
+    assert "run user" not in index_text
+    assert asyncio.run(cli_main.help(ctx, "run", "user")) == "No help for: run user"
+
+
+def test_do_command_rejects_port_neutral_service(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    commands = object.__new__(cli_main.CLICommands)
+    commands.format = Format.markdown
+    commands.console = Console(file=StringIO(), force_terminal=False)
+
+    asyncio.run(cli_main.do_command(commands, "run", SimpleNamespace(), "user", "me"))
+
+    err = capsys.readouterr().err
+    assert "No such command: run" in err
+
+
+def test_open_workspace_prefers_the_database(tmp_path: Path) -> None:
+    db_path = tmp_path / "workspace.db"
+    LayeredWorkspace.from_paths(db_path).close()
+
+    workspace = cli_workspace.open_workspace(
+        db_path=db_path, config_path=tmp_path / "workspace.toml"
+    )
+    try:
+        assert isinstance(workspace, LayeredWorkspace)
+    finally:
+        cli_workspace.close_workspace(workspace)
+
+
+def test_open_workspace_falls_back_to_the_toml_model(tmp_path: Path) -> None:
+    monkeypatch_workspace = cli_workspace.open_workspace(
+        db_path=tmp_path / "missing.db", config_path=tmp_path / "workspace.toml"
+    )
+    assert isinstance(monkeypatch_workspace, CoreConfigWorkspace)
+
+
+def test_get_context_reads_the_default_user_from_the_database(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    db_path = tmp_path / "workspace.db"
+
+    async def seed() -> None:
+        workspace = LayeredWorkspace.from_paths(db_path)
+        try:
+            await workspace.set_setting(
+                ("workspace", "global"), "default_user", ["user", "1"]
+            )
+            await workspace.upsert_user_profile(
+                ("user", "1"), inat_user_id=545640, inat_place_id=6853
+            )
+        finally:
+            workspace.close()
+
+    asyncio.run(seed())
+    monkeypatch.setattr(
+        cli_main,
+        "open_workspace",
+        lambda: LayeredWorkspace.from_paths(
+            db_path, config_path=tmp_path / "workspace.toml"
+        ),
+    )
+
+    ctx = asyncio.run(cli_main.get_context())
+    try:
+        assert isinstance(ctx.workspace, LayeredWorkspace)
+        assert ctx.author.id == "1"
+        assert ctx.author.inat_user_id == 545640
+        assert ctx.author.inat_place_id == 6853
+    finally:
+        cli_workspace.close_workspace(ctx.workspace)
+
+
+def test_do_command_unbalanced_quote_is_reported_not_raised(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A parser `BadArgument` is an `ArgumentError`: report it, do not traceback."""
+
+    class ParseErrorCommands:
+        format = Format.markdown
+        console = Console(file=StringIO(), force_terminal=False)
+
+        async def obs(self, ctx: Any, *args: Any) -> str:
+            NaturalParser().parse(" ".join(args))
+            return "unreachable"
+
+    asyncio.run(
+        cli_main.do_command(
+            ParseErrorCommands(), "obs", SimpleNamespace(), "by", '"unterminated'
+        )
+    )
+
+    err = capsys.readouterr().err
+    assert "No closing quotation" in err
+    assert "Traceback" not in err
 
 
 def test_do_command_user_me_dispatches_and_prints_output(

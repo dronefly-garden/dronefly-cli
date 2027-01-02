@@ -8,7 +8,7 @@ import readline
 from inspect import getmembers, isroutine
 from typing import Any
 
-from dronefly.core import CLICommands, Commands, Format
+from dronefly.core import Commands, Format
 from dronefly.core.models import Context, User as DroneflyUser
 from dronefly.core.models.workspace import CoreConfigWorkspace
 from dronefly.core.commands import ArgumentError, CommandError
@@ -16,6 +16,7 @@ from dronefly.core.constants import INAT_USER_DEFAULT_PARAMS
 from rich.console import Console
 from rich.markdown import Markdown
 
+from .commands import CLICommands
 from .init_cmd import run_init
 from .workspace import close_workspace, open_workspace, resolve_default_user_key
 from .workspace_cmd import run_import, run_export
